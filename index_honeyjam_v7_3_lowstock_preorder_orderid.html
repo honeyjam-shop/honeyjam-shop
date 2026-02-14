@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Honey Jam｜簡易購物車</title>
+  <!-- 營運級 v3：多規格/EMS自動分區/Google Sheet webhook/管理者面板 -->
+  <style id="themeStyle"></style>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","Noto Sans JP",Arial,"Apple Color Emoji","Segoe UI Emoji";letter-spacing:.2px}
+    header{padding:28px 18px 10px;max-width:1080px;margin:0 auto}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);display:grid;place-items:center;font-weight:700;background:linear-gradient(135deg,#fff 0%,#f3ede2 60%,#efe6d8 100%);overflow:hidden}
+    .logo img{width:100%;height:100%;object-fit:cover;display:block}
+    h1{margin:0;font-size:18px}
+    .sub{margin:4px 0 0;color:var(--muted);font-size:12px}
+    main{max-width:1080px;margin:0 auto;padding:14px 18px 40px;display:grid;grid-template-columns:1.4fr .9fr;gap:16px}
+    @media (max-width:980px){main{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;backdrop-filter:blur(8px)}
+    .card h2{margin:0 0 12px;font-size:14px;letter-spacing:.6px}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px 0 0}
+    select,input,textarea,button{font:inherit}
+    .field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+    .field label{font-size:12px;color:var(--muted)}
+    input,textarea,select{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;outline:none}
+    textarea{min-height:90px;resize:vertical}
+    button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;transition:.15s ease}
+    button:hover{transform:translateY(-1px)}
+    button.secondary{background:#fff;color:var(--accent);border:1px solid var(--line)}
+    button.ghost{background:transparent;border:1px solid var(--line);color:var(--accent)}
+    .grid{display:grid;gap:12px}
+    .products{display:grid;gap:12px}
+    .product{display:grid;grid-template-columns:84px 1fr auto;gap:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#fff}
+    .thumb{width:84px;height:84px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(135deg,#f7f2e9,#fff);overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:12px}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .pname{margin:0;font-size:14px}
+    .meta{margin:6px 0 0;font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+    .actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end;justify-content:space-between}
+    .qty{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:6px 8px;background:#fff}
+    .qty button{width:28px;height:28px;border-radius:10px;padding:0;border:1px solid var(--line);background:#fff;color:var(--accent)}
+    .qty input{width:54px;padding:6px 8px;text-align:center;border:0;background:transparent}
+    .price{font-weight:700;text-align:right}
+    .danger{color:var(--danger)}
+    .ok{color:var(--ok)}
+    .divider{height:1px;background:var(--line);margin:12px 0}
+    .summary-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin:8px 0}
+    .summary-row strong{font-size:14px}
+    .hint{font-size:12px;color:var(--muted);line-height:1.6}
+    .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12px;color:var(--muted);background:#fff}
+    .small{font-size:12px;color:var(--muted)}
+    .right-actions{display:none; /* v5: hide seller tools from consumers */gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 12px;border-radius:999px;font-size:12px;opacity:0;pointer-events:none;transition:.2s ease;z-index:9999}
+    .toast.show{opacity:1}
+    .empty{padding:18px;border:1px dashed var(--line);border-radius:16px;background:#fff;color:var(--muted);font-size:13px}
+    .admin-fab{position:fixed;right:14px;top:14px;z-index:9998;display:flex;gap:10px;align-items:center}
+    .admin-fab button{border-radius:999px;padding:10px 14px}
+    .admin-panel{position:fixed;right:14px;top:62px;width:min(600px,calc(100vw - 28px));max-height:calc(100vh - 86px);overflow:auto;z-index:9998;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.12);display:none;backdrop-filter:blur(10px)}
+    .admin-panel.show{display:block}
+    .admin-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+    .admin-title h3{margin:0;font-size:14px;letter-spacing:.6px}
+    .admin-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .admin-help{font-size:12px;color:var(--muted);line-height:1.6;border:1px dashed var(--line);background:#fff;padding:10px 12px;border-radius:14px;margin:10px 0}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+  </style>
+</head>
+<body>
+  <div class="admin-fab"><button class="secondary" id="btnAdminToggle">管理者</button></div>
+  <div class="admin-panel" id="adminPanel" aria-hidden="true">
+    <div class="admin-title"><h3>管理者小面板（CONFIG）</h3><button class="ghost" id="btnAdminLogout">登出</button><button class="ghost" id="btnAdminClose">關閉</button></div>
+    <div class="admin-help">
+      你會改這幾個就夠：<br/>
+      1) <span class="mono">orderEmail</span> 收單信箱<br/>
+      2) <span class="mono">products</span>（含 <span class="mono">variants</span>：各自庫存/重量/價格）<br/>
+      3) EMS：<span class="mono">emsZones</span> / <span class="mono">emsRates</span><br/>
+      4) 自動分區：<span class="mono">countryZones</span><br/>
+      5) Sheet：<span class="mono">googleSheetWebhookUrl</span>（要用才填）
+    </div>
+    <div class="admin-actions" style="margin-bottom:10px">
+      <button id="btnApply">套用到頁面</button>
+      <button class="secondary" id="btnSaveCfg">儲存設定</button>
+      <button class="secondary" id="btnLoadCfg">載入已儲存</button>
+      <button class="ghost" id="btnCopyCfg">複製 CONFIG</button>
+      <button class="ghost" id="btnExportCfg">匯出 config.json</button>
+      <button class="ghost" id="btnExportProductsCsv">匯出商品CSV</button>
+    </div>
+    <div class="divider"></div>
+    <div class="field"><label>收單信箱（必填）</label><input id="cfgOrderEmail" placeholder="your@email.com"></div>
+    <div class="field"><label>Google Sheet Webhook URL（可選）</label><input id="cfgSheetUrl" class="mono" placeholder="https://script.google.com/macros/s/.../exec"></div>
+
+    <div class="divider"></div>
+    <div class="admin-help"><strong>賣場外觀（v7.1）</strong><br/>LOGO 可改用圖像；賣場名稱與副標可直接填。</div>
+    <div class="field"><label>LOGO 圖像路徑（可選，例：images/logo.png）</label><input id="cfgLogoImage" class="mono" placeholder="images/logo.png"></div>
+    <div class="field"><label>賣場名稱（Title）</label><input id="cfgTitle" placeholder="Honey Jam｜簡易購物車"></div>
+    <div class="field"><label>副標（Subtitle）</label><input id="cfgSubtitle" placeholder="多規格 / EMS 自動分區 / Google Sheet（可選）"></div>
+    <div class="field"><label>客人下單副本（CC 給客人）</label>
+      <select id="cfgCustomerCc"><option value="true">啟用</option><option value="false">關閉</option></select>
+      <div class="small">啟用後：送出訂單時 mailto 會自動 CC 給客人 Email（依客人電腦/手機郵件軟體規則顯示）。</div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="admin-help"><strong>權限與顯示（v7.2）</strong><br/>管理者面板需密碼；可關閉優惠碼與前台說明文字。</div>
+    <div class="field"><label>管理者密碼（開啟後台用；留空則不檢查）</label><input id="cfgAdminPassword" class="mono" placeholder="例如：HJADMIN"></div>
+    <div class="field"><label>前台說明文字（給客人看的提示）</label>
+      <select id="cfgShowHints"><option value="false">隱藏</option><option value="true">顯示</option></select>
+    </div>
+    <div class="field"><label>優惠碼功能</label>
+      <select id="cfgEnableCoupons"><option value="false">停用（隱藏欄位）</option><option value="true">啟用</option></select>
+    </div>
+    <div class="field"><label>低庫存提示門檻 N（庫存 ≤ N 顯示「剩餘不多」）</label><input id="cfgLowStock" inputmode="numeric" placeholder="5"></div>
+    <div class="field"><label>預購模式</label>
+      <select id="cfgPreorderMode"><option value="false">關閉（照庫存限制）</option><option value="true">啟用（不限制庫存）</option></select>
+      <div class="small">啟用後：加入購物車/數量調整不再受庫存限制；前台可顯示預計出貨資訊。</div>
+    </div>
+    <div class="field"><label>預購出貨說明（可選，例：預計 3 月下旬出貨）</label><input id="cfgPreorderShipText" placeholder="預計 3 月下旬出貨"></div>
+
+
+    <div class="field"><label>運費模式</label><select id="cfgShippingMode"><option value="FLAT">固定運費</option><option value="EMS">EMS（重量）</option></select></div>
+    <div class="field"><label>國家→分區 countryZones（JSON）</label><textarea id="cfgCountryZones" class="mono"></textarea></div>
+    <div class="field" id="flatBlock"><label>固定運費 shippingFlat（JSON）</label><textarea id="cfgShippingFlat" class="mono"></textarea></div>
+    <div id="emsBlock">
+      <div class="field"><label>EMS 區域 emsZones（JSON）</label><textarea id="cfgEmsZones" class="mono"></textarea></div>
+      <div class="field"><label>EMS 費率 emsRates（JSON）</label><textarea id="cfgEmsRates" class="mono"></textarea></div>
+    </div>
+    <div class="divider"></div>
+    <div class="field"><label>優惠碼 coupons（JSON）</label><textarea id="cfgCoupons" class="mono"></textarea></div>
+    <div class="divider"></div>
+    <div class="field"><label>商品 products（JSON Array）</label><textarea id="cfgProducts" class="mono"></textarea>
+    <div class="divider"></div>
+    <div class="admin-help"><strong>商品管理（v6）</strong><br/>
+    可直接編輯、上架/下架、刪除商品與規格。修改後請按「套用到頁面」。</div>
+    <div class="card" style="padding:12px">
+      <div id="pmList" class="small"></div>
+    </div>
+</div>
+    <div class="divider"></div>
+
+    <div class="admin-help">
+      <strong>快速新增（不用碰 JSON）</strong><br/>
+      下面兩個區塊會自動把資料寫進 <span class="mono">products</span> 的 JSON。最後仍請按「套用到頁面」讓前台更新。
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr; gap:12px">
+      <div class="card" style="padding:12px">
+        <h2 style="margin:0 0 8px">快速新增商品</h2>
+        <div class="field"><label>商品 ID（可留空，系統自動產生）</label><input id="qaPid" class="mono" placeholder="postcard-001"></div>
+        <div class="field"><label>商品名稱 *</label><input id="qaPName" placeholder="例如：展覽紀念 明信片"></div>
+        <div class="field"><label>圖片路徑（相對路徑）</label><input id="qaPImage" class="mono" placeholder="images/products/xxx.png"></div>
+        <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px">
+          <div class="field"><label>預設價格（TWD）</label><input id="qaPPrice" inputmode="numeric" placeholder="150"></div>
+          <div class="field"><label>預設庫存</label><input id="qaPStock" inputmode="numeric" placeholder="20"></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px">
+          <div class="field"><label>預設重量（g）</label><input id="qaPWeight" inputmode="numeric" placeholder="30"></div>
+          <div class="field"><label>是否顯示</label>
+            <select id="qaPVisible"><option value="true">顯示</option><option value="false">隱藏</option></select>
+          </div>
+        </div>
+        <div class="toolbar" style="margin-top:8px">
+          <button class="secondary" id="btnQuickAddProduct">新增商品到 products</button>
+        </div>
+        <div class="small">提示：你之後可在該商品內新增多個 variants（規格）。</div>
+      </div>
+
+      <div class="card" style="padding:12px">
+        <h2 style="margin:0 0 8px">快速新增規格（Variant）</h2>
+        <div class="field"><label>掛在哪個商品 *</label><select id="qaTargetProduct"></select></div>
+        <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px">
+          <div class="field"><label>規格 ID *</label><input id="qaVid" class="mono" placeholder="A"></div>
+          <div class="field"><label>規格名稱 *</label><input id="qaVName" placeholder="A款 / 黑 / L"></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px">
+          <div class="field"><label>價格（TWD）*</label><input id="qaVPrice" inputmode="numeric" placeholder="150"></div>
+          <div class="field"><label>庫存 *</label><input id="qaVStock" inputmode="numeric" placeholder="10"></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr; gap:10px">
+          <div class="field"><label>重量（g）*</label><input id="qaVWeight" inputmode="numeric" placeholder="30"></div>
+          <div class="field"><label>SKU（可選）</label><input id="qaVSku" class="mono" placeholder="POST-A"></div>
+        </div>
+        <div class="toolbar" style="margin-top:8px">
+          <button class="secondary" id="btnQuickAddVariant">新增規格到該商品</button>
+        </div>
+        <div class="small">提示：規格會各自有獨立庫存/重量/價格（你選 YES）。</div>
+      </div>
+    </div>
+
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="logo" id="logoText">HJ</div>
+      <div>
+        <h1 id="pageTitle">Honey Jam｜簡易購物車（B等級：下單→人工處理）</h1>
+        <p class="sub" id="pageSubtitle">多規格 / EMS 自動分區 / Google Sheet（可選）</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>商品列表</h2>
+      <div class="products" id="productList"></div>
+
+      <div class="divider"></div>
+
+      <h2>購物車</h2>
+      <div id="cartView"></div>
+
+      <div class="divider"></div>
+
+      <div class="toolbar">
+        <span class="pill">幣別顯示： <select id="currencySelect"></select></span>
+        <div class="right-actions">
+          <button class="ghost" id="btnClear">清空購物車</button>
+          <button class="secondary" id="btnExport">匯出訂單JSON</button>
+        </div>
+      </div>
+
+      <p class="hint" style="margin-top:10px" data-consumer-hint>
+        送出訂單會下載 JSON；若你填了 Sheet Webhook，會同步寫入 Google Sheet（Email 草稿仍保留作備援）。
+      </p>
+    </section>
+
+    <aside class="card">
+      <h2>結帳與送出</h2>
+
+      <div class="field">
+        <label>配送國家（選國家→自動套用分區）</label>
+        <select id="country"></select>
+        <div class="small" id="shipHint" data-consumer-hint></div>
+      </div>
+
+      <div class="field" id="regionBlock" style="display:none">
+        <label>分區（自動/手動備援）</label>
+        <select id="region"></select>
+        <div class="small" data-consumer-hint>一般不用改；除非要手動覆寫。</div>
+      </div>
+
+      <div class="field" id="couponField">
+        <label>優惠碼（可選）</label>
+        <input id="coupon" placeholder="例如：HONEY10" />
+        <div class="small" id="couponMsg"></div>
+      </div>
+
+      <div class="divider"></div>
+      <div id="summary"></div>
+      <div class="divider"></div>
+
+      <h2>收件資料</h2>
+      <div class="grid">
+        <div class="field"><label>姓名 *</label><input id="name" /></div>
+        <div class="field"><label>Email *</label><input id="email" /></div>
+        <div class="field"><label>電話 *</label><input id="phone" /></div>
+        <div class="field"><label>郵遞區號 *</label><input id="postal" /></div>
+        <div class="field"><label>地址 *</label><textarea id="address"></textarea></div>
+        <div class="field"><label>備註（可選）</label><textarea id="note"></textarea></div>
+      </div>
+
+      <div class="toolbar" style="margin-top:12px">
+        <button class="secondary" id="btnCopy">複製訂單內容</button>
+        <button id="btnSubmit">送出訂單</button>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast">已完成</div>
+
+<script>
+const DEFAULT_CONFIG = {
+  brand:{logoText:"HJ",logoImage:"",title:"Honey Jam｜簡易購物車（B等級：下單→人工處理）",subtitle:"多規格 / EMS 自動分區 / Google Sheet（可選）"},
+  orderEmail:"your-email@example.com",
+  googleSheetWebhookUrl:"",
+  customerCc:true,
+  enableCoupons:false,
+  showConsumerHints:false,
+  adminPassword:"HJADMIN",
+  lowStockThreshold:5,
+  preorderMode:false,
+  preorderShipText:"",
+
+
+  theme:{bg:"#faf8f3",card:"#ffffffcc",ink:"#1f1f1f",muted:"#6b6b6b",line:"#e7e2d9",accent:"#2b2b2b",danger:"#b42318",ok:"#067647",radius:16},
+  currencies:["TWD","JPY","USD"],
+  fx:{TWD:1,JPY:4.8,USD:0.032},
+  shippingMode:"EMS",
+  shippingFlat:{TW:{label:"台灣",feeTWD:60},ASIA:{label:"海外｜亞洲",feeTWD:220},INTL:{label:"海外｜其他",feeTWD:350}},
+  emsZones:{TW:{label:"台灣（非 EMS）",type:"flat",feeTWD:60},ZONE1:{label:"EMS 區域 1",type:"ems"},ZONE2:{label:"EMS 區域 2",type:"ems"},ZONE3:{label:"EMS 區域 3",type:"ems"}},
+  emsRates:{ZONE1:[{upToG:500,feeTWD:420},{upToG:1000,feeTWD:520},{upToG:2000,feeTWD:720}],ZONE2:[{upToG:500,feeTWD:460},{upToG:1000,feeTWD:580},{upToG:2000,feeTWD:820}],ZONE3:[{upToG:500,feeTWD:520},{upToG:1000,feeTWD:680},{upToG:2000,feeTWD:980}]},
+  countryZones:{"Taiwan":"TW","Japan":"ZONE1","South Korea":"ZONE1","Hong Kong":"ZONE1","Singapore":"ZONE1","Thailand":"ZONE1","Malaysia":"ZONE1","United States":"ZONE3","Canada":"ZONE3","United Kingdom":"ZONE3","France":"ZONE3","Germany":"ZONE3","Australia":"ZONE3"},
+  coupons:{HONEY10:{type:"percent",value:10,note:"全單 9 折"},JAM50:{type:"amount",valueTWD:50,note:"折抵 50 元"},FREESHIP:{type:"freeShipping",note:"免運"}},
+  products:[{
+    id:"postcard-001",
+    name:"展覽紀念 明信片",
+    image:"images/products/HJ2_postcard.png",
+    visible:true,limited:false,
+    priceTWD:150,stock:20,weightG:30,
+    variants:[
+      {id:"A",name:"A款",priceTWD:150,stock:10,weightG:30,sku:"POST-A"},
+      {id:"B",name:"B款",priceTWD:150,stock:10,weightG:30,sku:"POST-B"}
+    ]
+  }]
+};
+
+const CFG_LS_KEY="honeyjam_config_v3";
+let CONFIG = loadSavedConfig() || structuredClone(DEFAULT_CONFIG);
+
+const $=id=>document.getElementById(id);
+function toast(msg="已完成"){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1400);}
+function safeParseJSON(text,label){try{return{ok:true,value:JSON.parse(text)}}catch(e){return{ok:false,error:`${label} JSON 解析失敗：${e.message}`}}}
+function downloadJSON(obj,filename){const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
+async function copyToClipboard(text){try{await navigator.clipboard.writeText(text);return true}catch{const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();return true}}
+function escapeHtml(s){return String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");}
+
+function applyTheme(){
+  const t=CONFIG.theme;
+  document.getElementById("themeStyle").textContent=`
+  :root{--bg:${t.bg};--card:${t.card};--ink:${t.ink};--muted:${t.muted};--line:${t.line};--accent:${t.accent};--danger:${t.danger};--ok:${t.ok};--radius:${t.radius}px;}
+  body{color:var(--ink);background:radial-gradient(1200px 600px at 20% 0%,#fff 0%,var(--bg) 55%,#f6f1e8 100%);}
+  `;
+  const logoEl=$("logoText");
+  if(CONFIG.brand.logoImage && String(CONFIG.brand.logoImage).trim()){
+    logoEl.innerHTML = `<img alt="logo" src="${CONFIG.brand.logoImage}">`;
+  }else{
+    logoEl.textContent = CONFIG.brand.logoText;
+  }
+  $("pageTitle").textContent=CONFIG.brand.title;
+  $("pageSubtitle").textContent=CONFIG.brand.subtitle;
+}
+
+const LS_CART_KEY="honeyjam_cart_v3";
+const state={currency:(CONFIG.currencies?.[0]||"TWD"),country:"Taiwan",region:"TW",coupon:"",cart:loadCart()};
+function loadCart(){try{const raw=localStorage.getItem(LS_CART_KEY);if(!raw)return[];const p=JSON.parse(raw);return Array.isArray(p)?p:[]}catch{return[]}}
+function saveCart(){localStorage.setItem(LS_CART_KEY,JSON.stringify(state.cart));}
+
+function getProducts(){return Array.isArray(CONFIG.products)?CONFIG.products:[]}
+function getProduct(pid){return getProducts().find(p=>p.id===pid)}
+function getVariant(pid,vid){const p=getProduct(pid);if(!p)return null;const vs=Array.isArray(p.variants)?p.variants:[];return vs.find(v=>v.id===vid)||null}
+function getLineName(pid,vid){const p=getProduct(pid);if(!p)return"";if(!vid)return p.name;const v=getVariant(pid,vid);return v?`${p.name}｜${v.name}`:p.name}
+function getUnitPrice(pid,vid){const v=vid?getVariant(pid,vid):null;if(v&&Number.isFinite(v.priceTWD))return v.priceTWD;const p=getProduct(pid);return p&&Number.isFinite(p.priceTWD)?p.priceTWD:0}
+function getUnitWeight(pid,vid){const v=vid?getVariant(pid,vid):null;if(v&&Number.isFinite(v.weightG))return v.weightG;const p=getProduct(pid);return p&&Number.isFinite(p.weightG)?p.weightG:0}
+function getStock(pid,vid){
+  if(CONFIG.preorderMode===true) return 9999;
+  const v=vid?getVariant(pid,vid):null;
+  if(v&&Number.isFinite(v.stock))return v.stock;
+  const p=getProduct(pid);
+  return p&&Number.isFinite(p.stock)?p.stock:9999;
+}
+function clampQty(pid,vid,qty){return Math.max(0,Math.min(getStock(pid,vid),qty))}
+function cartKey(pid,vid){return `${pid}::${vid||""}`}
+
+function getShippingSource(){return CONFIG.shippingMode==="EMS"?{mode:"EMS",zones:CONFIG.emsZones}:{mode:"FLAT",zones:CONFIG.shippingFlat}}
+function calcSubtotal(){return state.cart.reduce((s,i)=>s+getUnitPrice(i.productId,i.variantId)*i.qty,0)}
+function calcWeight(){return state.cart.reduce((s,i)=>s+getUnitWeight(i.productId,i.variantId)*i.qty,0)}
+function calcEmsFee(zone,w){const rates=(CONFIG.emsRates||{})[zone];if(!rates||!rates.length)return 0;const row=rates.find(r=>w<=r.upToG);return row?row.feeTWD:rates[rates.length-1].feeTWD}
+function calcShipping(subtotal){
+  if(subtotal<=0) return 0;
+  const src=getShippingSource();const zones=src.zones||{};const r=state.region;
+  if(src.mode==="FLAT"){return (zones[r]??zones.TW)?.feeTWD??0}
+  const z=zones[r]??zones.TW;
+  if(r==="TW"||z?.type==="flat") return z?.feeTWD??0;
+  return calcEmsFee(r,calcWeight());
+}
+function calcTotal(){
+  const subtotal=calcSubtotal();
+  const ship=calcShipping(subtotal);
+  const couponsEnabled = (CONFIG.enableCoupons===true);
+  const code=couponsEnabled ? (state.coupon||"").trim().toUpperCase() : "";
+  const c=couponsEnabled ? (CONFIG.coupons||{})[code] : null;
+  let discount=0, shipDiscount=0;
+  if(c){
+    if(c.type==="freeShipping") shipDiscount=ship;
+    else if(c.type==="percent") discount=Math.round(subtotal*(c.value/100));
+    else if(c.type==="amount") discount=Math.min(c.valueTWD,subtotal);
+  }
+  const total=Math.max(0, subtotal+ship-discount-shipDiscount);
+  return {subtotal,ship,discount,shipDiscount,total,coupon:c?code:""};
+}
+function fmtMoney(twd){
+  const cur=state.currency;
+  const rate=(CONFIG.fx&&CONFIG.fx[cur]!=null)?CONFIG.fx[cur]:1;
+  const val=twd*rate;
+  if(cur==="JPY") return `¥${Math.round(val).toLocaleString()}`;
+  if(cur==="USD") return `$${val.toFixed(2)}`;
+  return `NT$${Math.round(val).toLocaleString()}`;
+}
+
+const COUNTRY_LIST=["Taiwan","Japan","South Korea","Hong Kong","Singapore","Thailand","Malaysia","Philippines","Indonesia","Vietnam","United States","Canada","United Kingdom","France","Germany","Italy","Spain","Netherlands","Sweden","Australia","New Zealand"];
+function renderCurrency(){const sel=$("currencySelect");sel.innerHTML="";(CONFIG.currencies||["TWD"]).forEach(cur=>{const o=document.createElement("option");o.value=cur;o.textContent=cur;sel.appendChild(o)});if(!(CONFIG.currencies||["TWD"]).includes(state.currency)) state.currency=(CONFIG.currencies||["TWD"])[0];sel.value=state.currency;}
+function renderCountry(){const sel=$("country");sel.innerHTML="";COUNTRY_LIST.forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;sel.appendChild(o)});if(!COUNTRY_LIST.includes(state.country)) state.country="Taiwan";sel.value=state.country;}
+function autoZone(){const map=CONFIG.countryZones||{};state.region=map[state.country]||"ZONE3";}
+function renderRegion(){
+  const sel=$("region");sel.innerHTML="";
+  const src=getShippingSource();const zones=src.zones||{};
+  Object.entries(zones).forEach(([k,v])=>{const o=document.createElement("option");o.value=k;o.textContent=v.label||k;sel.appendChild(o)});
+  if(!zones[state.region]) state.region="TW";
+  sel.value=state.region;
+  $("regionBlock").style.display="block";
+  $("shipHint").textContent = src.mode==="EMS" ? `EMS：依總重量計算（自動分區：${state.region}）` : `固定運費（${state.region}）`;
+}
+
+function renderProducts(){
+  const list=$("productList");list.innerHTML="";
+  getProducts().filter(p=>p.visible!==false).forEach(p=>{
+    const variants=Array.isArray(p.variants)?p.variants:[];
+    const hasV=variants.length>0;
+    const img=p.image?`<img alt="${escapeHtml(p.name)}" src="${p.image}">`:`<div>NO IMAGE</div>`;
+    const vSelect=hasV?`<div class="field" style="margin:10px 0 0"><label>規格</label><select data-variant-select="${p.id}">${variants.map(v=>{
+  const stockText = (CONFIG.preorderMode===true) ? "預購" : `庫存 ${v.stock}`;
+  const low = (CONFIG.preorderMode!==true) && Number.isFinite(CONFIG.lowStockThreshold) && Number.isFinite(v.stock) && v.stock<=CONFIG.lowStockThreshold;
+  const lowTag = low ? "｜剩餘不多" : "";
+  return `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}（NT$${v.priceTWD}｜${stockText}${lowTag}）</option>`;
+}).join("")}</select></div>`:"";
+    const el=document.createElement("div");el.className="product";
+    el.innerHTML=`
+      <div class="thumb">${img}</div>
+      <div>
+        <p class="pname">${escapeHtml(p.name)}</p>
+        <div class="meta">${hasV?`<span class="pill">多規格</span>`:`<span class="pill">單一規格</span>`}${p.limited?`<span class="pill danger">限量</span>`:`<span class="pill ok">一般</span>`}${(CONFIG.preorderMode===true)?`<span class="pill ok">預購</span>`:``}</div>
+        ${vSelect}
+        ${CONFIG.preorderMode===true && CONFIG.preorderShipText?`<div class="small" data-consumer-hint data-preorder-ship>📦 ${escapeHtml(CONFIG.preorderShipText)}</div>`:""}
+        <div class="toolbar" style="margin-top:10px">
+          <button class="secondary" data-add="${p.id}">加入購物車</button>
+          <span class="small" data-consumer-hint>庫存/重量/價格以規格為準。</span>
+        </div>
+      </div>
+      <div class="actions">
+        <div class="price">${fmtMoney(hasV?(variants[0]?.priceTWD??p.priceTWD??0):(p.priceTWD??0))}</div>
+        <div class="small">起</div>
+      </div>`;
+    list.appendChild(el);
+  });
+  list.querySelectorAll("[data-add]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const pid=btn.getAttribute("data-add");
+      const vSel=list.querySelector(`[data-variant-select="${pid}"]`);
+      const vid=vSel? vSel.value : null;
+      addToCart(pid,vid);
+    });
+  });
+}
+
+function renderCart(){
+  const view=$("cartView");
+  if(!state.cart.length){view.innerHTML=`<div class="empty">目前購物車是空的。</div>`;return;}
+  view.innerHTML=state.cart.map(i=>{
+    const p=getProduct(i.productId); if(!p) return "";
+    const v=i.variantId?getVariant(i.productId,i.variantId):null;
+    const unit=getUnitPrice(i.productId,i.variantId);
+    const line=unit*i.qty;
+    const stock=getStock(i.productId,i.variantId);
+    return `
+    <div class="product">
+      <div class="thumb">${p.image?`<img alt="${escapeHtml(p.name)}" src="${p.image}">`:`<div>NO IMAGE</div>`}</div>
+      <div>
+        <p class="pname">${escapeHtml(getLineName(i.productId,i.variantId))}</p>
+        <div class="meta">${v?.sku?`<span>SKU：<strong>${escapeHtml(v.sku)}</strong></span>`:""}<span>單價：<strong>${fmtMoney(unit)}</strong></span><span>小計：<strong>${fmtMoney(line)}</strong></span><span class="small">（最多 ${stock} 件）</span></div>
+      </div>
+      <div class="actions">
+        <div class="qty">
+          <button data-dec="${cartKey(i.productId,i.variantId)}">−</button>
+          <input data-qty="${cartKey(i.productId,i.variantId)}" value="${i.qty}" inputmode="numeric" />
+          <button data-inc="${cartKey(i.productId,i.variantId)}">＋</button>
+        </div>
+        <button class="ghost" data-remove="${cartKey(i.productId,i.variantId)}">刪除</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  view.querySelectorAll("[data-inc]").forEach(b=>b.addEventListener("click",()=>{const [pid,vid]=b.getAttribute("data-inc").split("::");changeQty(pid,vid||null,1)}));
+  view.querySelectorAll("[data-dec]").forEach(b=>b.addEventListener("click",()=>{const [pid,vid]=b.getAttribute("data-dec").split("::");changeQty(pid,vid||null,-1)}));
+  view.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{const [pid,vid]=b.getAttribute("data-remove").split("::");removeItem(pid,vid||null)}));
+  view.querySelectorAll("[data-qty]").forEach(inp=>inp.addEventListener("change",()=>{const [pid,vid]=inp.getAttribute("data-qty").split("::");const n=parseInt(inp.value,10);setQty(pid,vid||null,Number.isFinite(n)?n:0)}));
+}
+
+function renderCouponMsg(){
+  const msg=$("couponMsg");
+  if(CONFIG.enableCoupons!==true){ msg.textContent=""; msg.className="small"; return; }
+  const code=(state.coupon||"").trim().toUpperCase();
+  if(!code){msg.textContent="（可留空）";msg.className="small";return;}
+  const c=(CONFIG.coupons||{})[code];
+  if(!c){msg.textContent="此優惠碼無效或已停用。";msg.className="small danger";return;}
+  msg.textContent=`已套用：${c.note||code}`;msg.className="small ok";
+}
+function renderSummary(){
+  const s=$("summary");const t=calcTotal();
+  const src=getShippingSource();const label=(src.zones?.[state.region]?.label)||state.region;
+  s.innerHTML=`
+    <div class="summary-row"><span>商品小計</span><span><strong>${fmtMoney(t.subtotal)}</strong></span></div>
+    ${src.mode==="EMS"?`<div class="summary-row"><span>總重量</span><span>${calcWeight()} g</span></div>`:""}
+    <div class="summary-row"><span>運費（${escapeHtml(label)}）</span><span>${fmtMoney(t.ship)}</span></div>
+    ${t.coupon?`<div class="summary-row"><span>優惠碼（${t.coupon}）</span><span class="ok">-${fmtMoney(t.discount+t.shipDiscount)}</span></div>`:""}
+    <div class="divider"></div>
+    <div class="summary-row"><span><strong>應付總額</strong></span><span><strong>${fmtMoney(t.total)}</strong></span></div>`;
+}
+
+
+function applyConsumerVisibility(){
+  const show = (CONFIG.showConsumerHints===true);
+  document.querySelectorAll("[data-consumer-hint]").forEach(el=>{
+    el.style.display = show ? "" : "none";
+  });
+  const cf = $("couponField");
+  if(cf) cf.style.display = (CONFIG.enableCoupons===true) ? "" : "none";
+}
+function rerender(){applyTheme();renderCurrency();renderCountry();autoZone();renderRegion();renderProducts();renderCart();renderSummary();renderCouponMsg();applyConsumerVisibility();saveCart();}
+
+function addToCart(pid,vid){
+  if(vid && !getVariant(pid,vid)){toast("規格不存在");return;}
+  const key=cartKey(pid,vid);
+  const idx=state.cart.findIndex(x=>cartKey(x.productId,x.variantId)===key);
+  if(idx>=0) state.cart[idx].qty=clampQty(pid,vid,state.cart[idx].qty+1);
+  else state.cart.push({productId:pid,variantId:vid,qty:clampQty(pid,vid,1)});
+  rerender();toast("已加入購物車");
+}
+function setQty(pid,vid,qty){
+  const key=cartKey(pid,vid);
+  const idx=state.cart.findIndex(x=>cartKey(x.productId,x.variantId)===key);
+  if(idx<0) return;
+  const next=clampQty(pid,vid,qty);
+  if(next<=0) state.cart.splice(idx,1); else state.cart[idx].qty=next;
+  rerender();
+}
+function changeQty(pid,vid,delta){
+  const key=cartKey(pid,vid);
+  const idx=state.cart.findIndex(x=>cartKey(x.productId,x.variantId)===key);
+  if(idx<0) return;
+  setQty(pid,vid,state.cart[idx].qty+delta);
+}
+function removeItem(pid,vid){
+  const key=cartKey(pid,vid);
+  state.cart=state.cart.filter(x=>cartKey(x.productId,x.variantId)!==key);
+  rerender();toast("已刪除");
+}
+
+function genOrderId(){
+  const d=new Date();
+  const y=String(d.getFullYear());
+  const m=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  const key=`HJ_ORDERSEQ_${y}${m}${day}`;
+  const n=parseInt(localStorage.getItem(key)||"0",10)+1;
+  localStorage.setItem(key,String(n));
+  const seq=String(n).padStart(4,"0");
+  return `HJ-${y}${m}${day}-${seq}`;
+}
+function buildOrder(){
+  const t=calcTotal();
+  const items=state.cart.map(i=>{
+    const v=i.variantId?getVariant(i.productId,i.variantId):null;
+    const unit=getUnitPrice(i.productId,i.variantId);
+    const w=getUnitWeight(i.productId,i.variantId);
+    return {productId:i.productId,variantId:i.variantId||null,sku:v?.sku||null,name:getLineName(i.productId,i.variantId),unitPriceTWD:unit,qty:i.qty,lineTWD:unit*i.qty,unitWeightG:w,lineWeightG:w*i.qty};
+  });
+  return {
+    createdAt:new Date().toISOString(),
+    currencyDisplay:state.currency,
+    shipping:{mode:CONFIG.shippingMode,country:state.country,region:state.region,totalWeightG:calcWeight()},
+    coupon:t.coupon||null,
+    pricing:{subtotalTWD:t.subtotal,shippingTWD:t.ship,discountTWD:t.discount,shippingDiscountTWD:t.shipDiscount,totalTWD:t.total},
+    customer:{name:$("name").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),note:$("note").value.trim()},
+    items
+  };
+}
+function validateCustomer(){
+  if(!state.cart.length) return "購物車是空的。";
+  if(!$("name").value.trim()) return "請填姓名。";
+  const em=$("email").value.trim(); if(!em||!em.includes("@")) return "請填有效 Email。";
+  if(!$("phone").value.trim()) return "請填電話。";
+  if(!$("postal").value.trim()) return "請填郵遞區號。";
+  if(!$("address").value.trim()) return "請填地址。";
+  return null;
+}
+function orderText(o){
+  const lines=[];
+  lines.push("【Honey Jam 訂單】");
+  lines.push(`時間：${o.createdAt}`);
+  lines.push(`國家：${o.shipping.country}`);
+  lines.push(`分區：${o.shipping.region}`);
+  lines.push(`運費模式：${o.shipping.mode}`);
+  if(o.shipping.mode==="EMS") lines.push(`總重量：${o.shipping.totalWeightG} g`);
+  lines.push(`優惠碼：${o.coupon??"—"}`);
+  lines.push("");
+  lines.push("【商品】");
+  o.items.forEach((it,idx)=>lines.push(`${idx+1}. ${it.name} ×${it.qty}（單價 NT$${it.unitPriceTWD}）= NT$${it.lineTWD}`));
+  lines.push("");
+  lines.push("【金額】");
+  lines.push(`小計：NT$${o.pricing.subtotalTWD}`);
+  lines.push(`運費：NT$${o.pricing.shippingTWD}`);
+  lines.push(`折扣：NT$${o.pricing.discountTWD+o.pricing.shippingDiscountTWD}`);
+  lines.push(`總額：NT$${o.pricing.totalTWD}`);
+  lines.push("");
+  lines.push("【收件資料】");
+  lines.push(`姓名：${o.customer.name}`);
+  lines.push(`Email：${o.customer.email}`);
+  lines.push(`電話：${o.customer.phone||"—"}`);
+  lines.push(`地址：${o.customer.address}`);
+  lines.push(`備註：${o.customer.note||"—"}`);
+  return lines.join("\n");
+}
+async function postToSheet(order){
+  const url=(CONFIG.googleSheetWebhookUrl||"").trim();
+  if(!url) return {ok:false,skipped:true};
+  try{
+    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(order)});
+    if(!res.ok) return {ok:false,error:`Sheet 回應錯誤：${res.status}`};
+    return {ok:true};
+  }catch(e){return {ok:false,error:`無法連線到 Sheet：${e.message}`};}
+}
+
+$("currencySelect").addEventListener("change",e=>{state.currency=e.target.value;rerender();});
+$("country").addEventListener("change",e=>{state.country=e.target.value;rerender();});
+$("region").addEventListener("change",e=>{state.region=e.target.value;rerender();});
+$("coupon").addEventListener("input",e=>{state.coupon=e.target.value;renderSummary();renderCouponMsg();});
+$("btnClear").addEventListener("click",()=>{state.cart=[];rerender();toast("已清空");});
+$("btnExport").addEventListener("click",()=>{downloadJSON(buildOrder(),`honeyjam-order-draft-${Date.now()}.json`);toast("已匯出");});
+$("btnCopy").addEventListener("click",async()=>{const txt=orderText(buildOrder());await copyToClipboard(txt);toast("已複製");});
+$("btnSubmit").addEventListener("click",async()=>{
+  const err=validateCustomer(); if(err){toast(err);return;}
+  const order=buildOrder();
+  downloadJSON(order,`honeyjam-order-${order.orderId}.json`);
+  const sheet=await postToSheet(order);
+  if(sheet.ok) toast("已寫入 Google Sheet");
+  else if(sheet.skipped) toast("已產生訂單");
+  else toast(sheet.error||"寫入 Sheet 失敗（仍可 Email 收單）");
+  const ccPart = (CONFIG.customerCc!==false && order.customer?.email) ? `&cc=${encodeURIComponent(order.customer.email)}` : "";
+  window.location.href=`mailto:${CONFIG.orderEmail}?subject=${encodeURIComponent("Honey Jam 訂單 "+order.orderId)}${ccPart}&body=${encodeURIComponent(orderText(order))}`;
+});
+
+const ADMIN_LS_KEY="HJ_ADMIN_UNLOCKED_V1";
+function isAdminUnlocked(){return localStorage.getItem(ADMIN_LS_KEY)==="1";}
+function unlockAdmin(){localStorage.setItem(ADMIN_LS_KEY,"1");}
+function lockAdmin(){localStorage.removeItem(ADMIN_LS_KEY);}
+function showAdmin(show){const p=$("adminPanel");if(show){p.classList.add("show");p.setAttribute("aria-hidden","false");}else{p.classList.remove("show");p.setAttribute("aria-hidden","true");}}
+$("btnAdminToggle").addEventListener("click",()=>{
+  const willOpen = !$("adminPanel").classList.contains("show");
+  if(willOpen){
+    const pw = (CONFIG.adminPassword||"").trim();
+    if(pw && !isAdminUnlocked()){
+      const input = prompt("請輸入管理者密碼");
+      if(input !== pw){ toast("密碼錯誤"); return; }
+      unlockAdmin();
+    }
+  }
+  showAdmin(willOpen);
+});
+$("btnAdminClose").addEventListener("click",()=>showAdmin(false));
+$("btnAdminLogout").addEventListener("click",()=>{lockAdmin(); showAdmin(false); toast("已登出");});
+
+function toggleBlocks(){const mode=$("cfgShippingMode").value;$("flatBlock").style.display=(mode==="FLAT")?"block":"none";$("emsBlock").style.display=(mode==="EMS")?"block":"none";}
+$("cfgShippingMode").addEventListener("change",toggleBlocks);
+
+function fillAdmin(){
+  $("cfgOrderEmail").value=CONFIG.orderEmail||"";
+  $("cfgSheetUrl").value=CONFIG.googleSheetWebhookUrl||"";
+  $("cfgLogoImage").value=(CONFIG.brand?.logoImage)||"";
+  $("cfgTitle").value=(CONFIG.brand?.title)||"";
+  $("cfgSubtitle").value=(CONFIG.brand?.subtitle)||"";
+  $("cfgCustomerCc").value=(CONFIG.customerCc===false)?"false":"true";
+  if($("cfgAdminPassword")) $("cfgAdminPassword").value = (CONFIG.adminPassword||"");
+  if($("cfgShowHints")) $("cfgShowHints").value = (CONFIG.showConsumerHints===true)?"true":"false";
+  if($("cfgEnableCoupons")) $("cfgEnableCoupons").value = (CONFIG.enableCoupons===true)?"true":"false";
+  if($("cfgLowStock")) $("cfgLowStock").value = (Number.isFinite(CONFIG.lowStockThreshold)?CONFIG.lowStockThreshold:5);
+  if($("cfgPreorderMode")) $("cfgPreorderMode").value = (CONFIG.preorderMode===true)?"true":"false";
+  if($("cfgPreorderShipText")) $("cfgPreorderShipText").value = (CONFIG.preorderShipText||"");
+  $("cfgShippingMode").value=CONFIG.shippingMode||"EMS";
+  $("cfgCountryZones").value=JSON.stringify(CONFIG.countryZones||{},null,2);
+  $("cfgShippingFlat").value=JSON.stringify(CONFIG.shippingFlat||{},null,2);
+  $("cfgEmsZones").value=JSON.stringify(CONFIG.emsZones||{},null,2);
+  $("cfgEmsRates").value=JSON.stringify(CONFIG.emsRates||{},null,2);
+  $("cfgCoupons").value=JSON.stringify(CONFIG.coupons||{},null,2);
+  $("cfgProducts").value=JSON.stringify(CONFIG.products||[],null,2);
+  toggleBlocks();
+}
+function buildConfig(){
+  const orderEmail=$("cfgOrderEmail").value.trim();
+  if(!orderEmail||!orderEmail.includes("@")) return {ok:false,error:"收單信箱不像 Email。"};
+  const sheetUrl=$("cfgSheetUrl").value.trim();
+  const logoImage=$("cfgLogoImage")?$("cfgLogoImage").value.trim():"";
+  const title=$("cfgTitle")?$("cfgTitle").value.trim():"";
+  const subtitle=$("cfgSubtitle")?$("cfgSubtitle").value.trim():"";
+  const customerCc = $("cfgCustomerCc")?($("cfgCustomerCc").value==="true"):true;
+  const adminPassword = $("cfgAdminPassword")?$("cfgAdminPassword").value.trim():"";
+  const showConsumerHints = $("cfgShowHints")?($("cfgShowHints").value==="true"):false;
+  const enableCoupons = $("cfgEnableCoupons")?($("cfgEnableCoupons").value==="true"):false;
+  const lowStockThreshold = $("cfgLowStock")?parseInt($("cfgLowStock").value||"5",10):5;
+  const preorderMode = $("cfgPreorderMode")?($("cfgPreorderMode").value==="true"):false;
+  const preorderShipText = $("cfgPreorderShipText")?$("cfgPreorderShipText").value.trim():"";
+  const shippingMode=$("cfgShippingMode").value;
+  const cz=safeParseJSON($("cfgCountryZones").value,"countryZones"); if(!cz.ok) return cz;
+  const flat=safeParseJSON($("cfgShippingFlat").value,"shippingFlat"); if(!flat.ok) return flat;
+  const zones=safeParseJSON($("cfgEmsZones").value,"emsZones"); if(!zones.ok) return zones;
+  const rates=safeParseJSON($("cfgEmsRates").value,"emsRates"); if(!rates.ok) return rates;
+  const coupons=safeParseJSON($("cfgCoupons").value,"coupons"); if(!coupons.ok) return coupons;
+  const products=safeParseJSON($("cfgProducts").value,"products"); if(!products.ok) return products;
+  if(!Array.isArray(products.value)) return {ok:false,error:"products 必須是 Array。"};
+  return {ok:true,value:{...CONFIG,orderEmail,googleSheetWebhookUrl:sheetUrl,customerCc,brand:{...CONFIG.brand,logoImage,title,subtitle},adminPassword,showConsumerHints,enableCoupons,lowStockThreshold,preorderMode,preorderShipText,shippingMode,countryZones:cz.value,shippingFlat:flat.value,emsZones:zones.value,emsRates:rates.value,coupons:coupons.value,products:products.value}};
+}
+function saveConfigToLS(cfg){localStorage.setItem(CFG_LS_KEY,JSON.stringify(cfg));}
+function loadSavedConfig(){try{const raw=localStorage.getItem(CFG_LS_KEY);return raw?JSON.parse(raw):null}catch{return null}}
+
+$("btnApply").addEventListener("click",()=>{
+  const res=buildConfig(); if(!res.ok){toast(res.error);return;}
+  CONFIG=res.value;
+  const list=Array.isArray(CONFIG.currencies)?CONFIG.currencies:["TWD"];
+  if(!list.includes(state.currency)) state.currency=list[0]||"TWD";
+  rerender();toast("已套用設定");
+});
+$("btnSaveCfg").addEventListener("click",()=>{const res=buildConfig(); if(!res.ok){toast(res.error);return;} saveConfigToLS(res.value); toast("已儲存");});
+$("btnLoadCfg").addEventListener("click",()=>{const loaded=loadSavedConfig(); if(!loaded){toast("沒有已儲存設定");return;} CONFIG=loaded; fillAdmin(); refreshQuickAddTargets();
+  renderProductManager(); rerender(); toast("已載入");});
+$("btnExportCfg").addEventListener("click",()=>{const res=buildConfig(); if(!res.ok){toast(res.error);return;} downloadJSON(res.value,"config.json"); toast("已匯出");});
+$("btnCopyCfg").addEventListener("click",async()=>{const res=buildConfig(); if(!res.ok){toast(res.error);return;} await copyToClipboard(JSON.stringify(res.value,null,2)); toast("已複製");});
+
+
+function slugifyId(s){
+  return (s||"")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\u4e00-\u9fff]+/g,"-")
+    .replace(/^-+|-+$/g,"")
+    .slice(0,40) || `item-${Date.now()}`;
+}
+function toInt(v, fallback){
+  const n = parseInt(String(v||"").trim(), 10);
+  return Number.isFinite(n) ? n : fallback;
+}
+function getProductsFromTextarea(){
+  const parsed = safeParseJSON($("cfgProducts").value, "products");
+  if(!parsed.ok) return parsed;
+  if(!Array.isArray(parsed.value)) return { ok:false, error:"products 必須是 Array。"};
+  return { ok:true, value: parsed.value };
+}
+function setProductsTextarea(list){
+  $("cfgProducts").value = JSON.stringify(list, null, 2);
+}
+function refreshQuickAddTargets(){
+  const sel = $("qaTargetProduct");
+  if(!sel) return;
+  const parsed = getProductsFromTextarea();
+  sel.innerHTML = "";
+  if(!parsed.ok){
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "（products JSON 有錯，請先修正）";
+    sel.appendChild(opt);
+    return;
+  }
+  parsed.value.forEach(p=>{
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    opt.textContent = `${p.name || p.id}（${p.id}）`;
+    sel.appendChild(opt);
+  });
+}
+
+function quickAddProduct(){
+  const parsed = getProductsFromTextarea();
+  if(!parsed.ok){ toast(parsed.error); return; }
+  const list = parsed.value;
+
+  const name = $("qaPName").value.trim();
+  if(!name){ toast("商品名稱必填"); return; }
+
+  const pid = ($("qaPid").value.trim() || slugifyId(name));
+  if(list.some(p=>p.id===pid)){ toast("商品 ID 已存在，請換一個"); return; }
+
+  const product = {
+    id: pid,
+    name,
+    image: $("qaPImage").value.trim() || "",
+    visible: $("qaPVisible").value === "true",
+    limited: false,
+    priceTWD: toInt($("qaPPrice").value, 0),
+    stock: toInt($("qaPStock").value, 0),
+    weightG: toInt($("qaPWeight").value, 0),
+    variants: []
+  };
+
+  list.push(product);
+  setProductsTextarea(list);
+  refreshQuickAddTargets();
+  renderProductManager();
+  toast("已新增商品（請按：套用到頁面）");
+
+  // clear minimal fields
+  $("qaPid").value = "";
+  $("qaPName").value = "";
+  $("qaPImage").value = "";
+  $("qaPPrice").value = "";
+  $("qaPStock").value = "";
+  $("qaPWeight").value = "";
+  $("qaPVisible").value = "true";
+}
+
+function quickAddVariant(){
+  const parsed = getProductsFromTextarea();
+  if(!parsed.ok){ toast(parsed.error); return; }
+  const list = parsed.value;
+
+  const targetId = $("qaTargetProduct").value;
+  const p = list.find(x=>x.id===targetId);
+  if(!p){ toast("找不到目標商品"); return; }
+
+  const vid = $("qaVid").value.trim();
+  const vname = $("qaVName").value.trim();
+  if(!vid || !vname){ toast("規格 ID 與名稱必填"); return; }
+
+  p.variants = Array.isArray(p.variants) ? p.variants : [];
+  if(p.variants.some(v=>v.id===vid)){ toast("該商品已有同名規格 ID"); return; }
+
+  const v = {
+    id: vid,
+    name: vname,
+    priceTWD: toInt($("qaVPrice").value, 0),
+    stock: toInt($("qaVStock").value, 0),
+    weightG: toInt($("qaVWeight").value, 0),
+    sku: $("qaVSku").value.trim() || ""
+  };
+  p.variants.push(v);
+
+  setProductsTextarea(list);
+  toast("已新增規格（請按：套用到頁面）");
+
+  $("qaVid").value = "";
+  $("qaVName").value = "";
+  $("qaVPrice").value = "";
+  $("qaVStock").value = "";
+  $("qaVWeight").value = "";
+  $("qaVSku").value = "";
+}
+
+function renderProductManager(){
+  const box = $("pmList");
+  if(!box) return;
+  const parsed = safeParseJSON($("cfgProducts").value,"products");
+  if(!parsed.ok){
+    box.innerHTML = "<span class='danger'>products JSON 有錯，請先修正後再操作。</span>";
+    return;
+  }
+  const list = parsed.value;
+
+  // 表格版：商品 + 規格
+  box.innerHTML = list.map((p,pi)=>{
+    const vs = Array.isArray(p.variants) ? p.variants : [];
+    const vTable = vs.length ? `
+      <div class="small" style="margin:10px 0 6px;color:var(--muted)">規格（variants）</div>
+      <div style="overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px">
+        <table style="width:100%;border-collapse:collapse;font-size:12px">
+          <thead>
+            <tr style="text-align:left;color:var(--muted)">
+              <th style="padding:6px 6px">排序</th>
+              <th style="padding:6px 6px">ID</th>
+              <th style="padding:6px 6px">名稱</th>
+              <th style="padding:6px 6px">價格(TWD)</th>
+              <th style="padding:6px 6px">庫存</th>
+              <th style="padding:6px 6px">重量(g)</th>
+              <th style="padding:6px 6px">SKU</th>
+              <th style="padding:6px 6px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${vs.map((v,vi)=>`
+              <tr style="border-top:1px dashed var(--line)">
+                <td style="padding:6px 6px;white-space:nowrap">
+                  <button class="ghost" data-vup="${pi}::${vi}">↑</button>
+                  <button class="ghost" data-vdown="${pi}::${vi}">↓</button>
+                </td>
+                <td style="padding:6px 6px"><input class="mono" style="width:92px" data-v-id="${pi}::${vi}" value="${escapeHtml(v.id||"")}" /></td>
+                <td style="padding:6px 6px"><input style="width:180px" data-v-name="${pi}::${vi}" value="${escapeHtml(v.name||"")}" /></td>
+                <td style="padding:6px 6px"><input style="width:96px" inputmode="numeric" data-v-price="${pi}::${vi}" value="${Number.isFinite(v.priceTWD)?v.priceTWD:""}" /></td>
+                <td style="padding:6px 6px"><input style="width:86px" inputmode="numeric" data-v-stock="${pi}::${vi}" value="${Number.isFinite(v.stock)?v.stock:""}" /></td>
+                <td style="padding:6px 6px"><input style="width:86px" inputmode="numeric" data-v-weight="${pi}::${vi}" value="${Number.isFinite(v.weightG)?v.weightG:""}" /></td>
+                <td style="padding:6px 6px"><input class="mono" style="width:120px" data-v-sku="${pi}::${vi}" value="${escapeHtml(v.sku||"")}" /></td>
+                <td style="padding:6px 6px;white-space:nowrap">
+                  <button class="ghost" data-delv="${pi}::${vi}">刪除</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    ` : `<div class="small" style="margin-top:10px;color:var(--muted)">（此商品目前沒有規格）</div>`;
+
+    return `
+      <div style="margin-bottom:12px;border:1px solid var(--line);border-radius:16px;background:#fff;padding:12px">
+        <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap">
+          <div style="min-width:260px;flex:1">
+            <div class="small" style="color:var(--muted);margin-bottom:6px">商品（product）</div>
+            <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+              <div class="field" style="margin:0">
+                <label>ID（建議不要改）</label>
+                <input class="mono" data-p-id="${pi}" value="${escapeHtml(p.id||"")}" />
+              </div>
+              <div class="field" style="margin:0">
+                <label>上架狀態</label>
+                <select data-p-visible="${pi}">
+                  <option value="true" ${p.visible!==false?"selected":""}>上架</option>
+                  <option value="false" ${p.visible===false?"selected":""}>下架</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;grid-column:1 / span 2">
+                <label>商品名稱</label>
+                <input data-p-name="${pi}" value="${escapeHtml(p.name||"")}" />
+              </div>
+              <div class="field" style="margin:0;grid-column:1 / span 2">
+                <label>圖片路徑（相對路徑）</label>
+                <input class="mono" data-p-image="${pi}" value="${escapeHtml(p.image||"")}" placeholder="images/products/xxx.png" />
+              </div>
+              <div class="field" style="margin:0">
+                <label>預設價格(TWD)</label>
+                <input inputmode="numeric" data-p-price="${pi}" value="${Number.isFinite(p.priceTWD)?p.priceTWD:""}" />
+              </div>
+              <div class="field" style="margin:0">
+                <label>預設庫存</label>
+                <input inputmode="numeric" data-p-stock="${pi}" value="${Number.isFinite(p.stock)?p.stock:""}" />
+              </div>
+              <div class="field" style="margin:0">
+                <label>預設重量(g)</label>
+                <input inputmode="numeric" data-p-weight="${pi}" value="${Number.isFinite(p.weightG)?p.weightG:""}" />
+              </div>
+              <div class="field" style="margin:0">
+                <label>限量標記</label>
+                <select data-p-limited="${pi}">
+                  <option value="false" ${p.limited? "":"selected"}>一般</option>
+                  <option value="true" ${p.limited? "selected":""}>限量</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="secondary" data-save="${pi}">儲存變更到 products</button>
+            <button class="ghost" data-delp="${pi}">刪除商品</button>
+          </div>
+        </div>
+
+        ${vTable}
+      </div>
+    `;
+  }).join("");
+
+  // --- handlers ---
+  box.querySelectorAll("[data-delp]").forEach(b=>{
+    b.onclick=()=>{
+      const pi = parseInt(b.getAttribute("data-delp"),10);
+      const parsed=getProductsFromTextarea(); if(!parsed.ok){ toast(parsed.error); return; }
+      const p = parsed.value[pi];
+      if(!p){ toast("找不到商品"); return; }
+      if(!confirm(`確定刪除商品：${p.name || p.id}？`)) return;
+      parsed.value.splice(pi,1);
+      setProductsTextarea(parsed.value);
+      refreshQuickAddTargets();
+      renderProductManager();
+      toast("已刪除商品（記得套用）");
+    };
+  });
+
+  box.querySelectorAll("[data-delv]").forEach(b=>{
+    b.onclick=()=>{
+      const [pi,vi]=b.getAttribute("data-delv").split("::").map(x=>parseInt(x,10));
+      const parsed=getProductsFromTextarea(); if(!parsed.ok){ toast(parsed.error); return; }
+      const p = parsed.value[pi];
+      if(!p){ toast("找不到商品"); return; }
+      p.variants = Array.isArray(p.variants) ? p.variants : [];
+      const v = p.variants[vi];
+      if(!v){ toast("找不到規格"); return; }
+      if(!confirm(`確定刪除規格：${v.name || v.id}？`)) return;
+      p.variants.splice(vi,1);
+      setProductsTextarea(parsed.value);
+      renderProductManager();
+      toast("已刪除規格（記得套用）");
+    };
+  });
+
+  // reorder variants
+  box.querySelectorAll("[data-vup]").forEach(b=>{
+    b.onclick=()=>{
+      const [pi,vi]=b.getAttribute("data-vup").split("::").map(x=>parseInt(x,10));
+      const parsed=getProductsFromTextarea(); if(!parsed.ok){ toast(parsed.error); return; }
+      const p=parsed.value[pi]; if(!p) return;
+      p.variants = Array.isArray(p.variants) ? p.variants : [];
+      if(vi<=0) return;
+      const tmp=p.variants[vi-1]; p.variants[vi-1]=p.variants[vi]; p.variants[vi]=tmp;
+      setProductsTextarea(parsed.value);
+      renderProductManager();
+      toast("已調整排序（記得套用）");
+    };
+  });
+  box.querySelectorAll("[data-vdown]").forEach(b=>{
+    b.onclick=()=>{
+      const [pi,vi]=b.getAttribute("data-vdown").split("::").map(x=>parseInt(x,10));
+      const parsed=getProductsFromTextarea(); if(!parsed.ok){ toast(parsed.error); return; }
+      const p=parsed.value[pi]; if(!p) return;
+      p.variants = Array.isArray(p.variants) ? p.variants : [];
+      if(vi>=p.variants.length-1) return;
+      const tmp=p.variants[vi+1]; p.variants[vi+1]=p.variants[vi]; p.variants[vi]=tmp;
+      setProductsTextarea(parsed.value);
+      renderProductManager();
+      toast("已調整排序（記得套用）");
+    };
+  });
+
+  // save changes (write inputs back into products JSON textarea)
+  box.querySelectorAll("[data-save]").forEach(btn=>{
+    btn.onclick=()=>{
+      const pi=parseInt(btn.getAttribute("data-save"),10);
+      const parsed=getProductsFromTextarea(); if(!parsed.ok){ toast(parsed.error); return; }
+      const p=parsed.value[pi]; if(!p){ toast("找不到商品"); return; }
+
+      // product fields
+      const pid = box.querySelector(`[data-p-id="${pi}"]`)?.value?.trim() || p.id;
+      const name = box.querySelector(`[data-p-name="${pi}"]`)?.value?.trim() || "";
+      if(!pid || !name){ toast("商品 ID 與名稱不可為空"); return; }
+      // check duplicate id when changing
+      const dup = parsed.value.some((x,idx)=> idx!==pi && x.id===pid);
+      if(dup){ toast("商品 ID 重複，請換一個"); return; }
+
+      p.id = pid;
+      p.name = name;
+      p.image = box.querySelector(`[data-p-image="${pi}"]`)?.value?.trim() || "";
+      p.visible = box.querySelector(`[data-p-visible="${pi}"]`)?.value === "true";
+      p.limited = box.querySelector(`[data-p-limited="${pi}"]`)?.value === "true";
+      p.priceTWD = toInt(box.querySelector(`[data-p-price="${pi}"]`)?.value, p.priceTWD||0);
+      p.stock = toInt(box.querySelector(`[data-p-stock="${pi}"]`)?.value, p.stock||0);
+      p.weightG = toInt(box.querySelector(`[data-p-weight="${pi}"]`)?.value, p.weightG||0);
+
+      // variants
+      p.variants = Array.isArray(p.variants) ? p.variants : [];
+      for(let vi=0; vi<p.variants.length; vi++){
+        const v = p.variants[vi];
+        const id = box.querySelector(`[data-v-id="${pi}::${vi}"]`)?.value?.trim() || v.id;
+        const nm = box.querySelector(`[data-v-name="${pi}::${vi}"]`)?.value?.trim() || "";
+        if(!id || !nm){ toast("規格 ID 與名稱不可為空"); return; }
+        const dupV = p.variants.some((x,idx)=> idx!==vi && x.id===id);
+        if(dupV){ toast("同一商品內的規格 ID 不可重複"); return; }
+
+        v.id = id;
+        v.name = nm;
+        v.priceTWD = toInt(box.querySelector(`[data-v-price="${pi}::${vi}"]`)?.value, v.priceTWD||0);
+        v.stock = toInt(box.querySelector(`[data-v-stock="${pi}::${vi}"]`)?.value, v.stock||0);
+        v.weightG = toInt(box.querySelector(`[data-v-weight="${pi}::${vi}"]`)?.value, v.weightG||0);
+        v.sku = box.querySelector(`[data-v-sku="${pi}::${vi}"]`)?.value?.trim() || "";
+      }
+
+      setProductsTextarea(parsed.value);
+      refreshQuickAddTargets();
+      renderProductManager();
+      toast("已儲存變更（記得套用）");
+    };
+  });
+}
+
+function exportProductsCSV(){
+  const parsed = safeParseJSON($("cfgProducts").value,"products");
+  if(!parsed.ok){ toast(parsed.error); return; }
+  const list = parsed.value;
+
+  const rows = [];
+  rows.push(["type","productId","productName","visible","limited","image","variantId","variantName","sku","priceTWD","stock","weightG"].join(","));
+
+  const esc = (s)=> `"${String(s??"").replaceAll('"','""')}"`;
+  for(const p of list){
+    const base = ["product", esc(p.id), esc(p.name), p.visible!==false, !!p.limited, esc(p.image)];
+    const vs = Array.isArray(p.variants) ? p.variants : [];
+    if(vs.length===0){
+      rows.push([...base, "", "", "", (p.priceTWD??""), (p.stock??""), (p.weightG??"")].join(","));
+    }else{
+      for(const v of vs){
+        rows.push([...base, esc(v.id), esc(v.name), esc(v.sku||""), (v.priceTWD??""), (v.stock??""), (v.weightG??"")].join(","));
+      }
+    }
+  }
+  const blob = new Blob([rows.join("\n")], {type:"text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `honeyjam-products-${Date.now()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast("已匯出 CSV（可用 Excel 開啟）");
+}
+
+function init(){applyTheme();fillAdmin();renderCurrency();renderCountry();rerender();
+  // Quick add UI
+  refreshQuickAddTargets();
+  renderProductManager();
+  const pBtn=$('btnQuickAddProduct'); if(pBtn) pBtn.addEventListener('click', quickAddProduct);
+  const vBtn=$('btnQuickAddVariant'); if(vBtn) vBtn.addEventListener('click', quickAddVariant);
+  const pTa=$('cfgProducts'); if(pTa) pTa.addEventListener('input', ()=>{refreshQuickAddTargets();renderProductManager();});
+  const csvBtn=$('btnExportProductsCsv'); if(csvBtn) csvBtn.addEventListener('click', exportProductsCSV);
+}
+init();
+</script>
+</body>
+</html>
